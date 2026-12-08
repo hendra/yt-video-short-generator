@@ -75,6 +75,7 @@ export const envLines = (account: Account, catalogPath: string): string[] => {
     `In src/videos/<slug>/index.ts write exactly: ${brandLine(account)}.`,
     `Published-video catalog for this channel: ${catalogPath} — read it before choosing a topic and do not repeat published titles.`,
     `YouTube categoryId: ${account.youtubeCategoryId}.`,
+    "Non-interactive CI: never ask questions or for confirmation; make the best safe choice and proceed autonomously until the stop point.",
   ].join(" ");
   return [
     `ACCOUNT=${account.id}`,

@@ -106,6 +106,7 @@ describe("envLines", () => {
     assert.ok(prompt.includes('brand: { prefix: "AI ", accent: "Labs" }'), prompt);
     assert.ok(prompt.includes("/tmp/published-videos-ai-labs.json"), prompt);
     assert.ok(prompt.includes("Stop before any publish/upload/render step."), prompt);
+    assert.ok(prompt.includes("Non-interactive CI: never ask questions or for confirmation"), prompt);
   });
 
   test("no value contains a newline (GITHUB_ENV is line based)", () => {
