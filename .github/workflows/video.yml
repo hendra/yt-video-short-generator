@@ -217,7 +217,7 @@ jobs:
           ARGS=()
           for f in "${FILES[@]}"; do ARGS+=(--file "$f"); done
           set +e
-          opencode run --auto --model "$AGENT_MODEL" "${ARGS[@]}" "$AGENT_PROMPT" 2>&1 | tee /tmp/opencode-agent.log
+          opencode run --auto --model "$AGENT_MODEL" "${ARGS[@]}" -- "$AGENT_PROMPT" 2>&1 | tee /tmp/opencode-agent.log
           AGENT_STATUS=${PIPESTATUS[0]}
           set -e
           if [ "$AGENT_STATUS" -ne 0 ]; then
