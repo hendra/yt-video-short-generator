@@ -34,7 +34,7 @@ Why: the 18k subscribers are the channel's biggest asset and they came for a per
 - Account config in `src/accounts.ts`; one CI run = one account; `publish.json.account` routes publishing.
 - All visuals must be a pure function of `t`; timing bound to script lines via `L(n)`.
 - Caption, SAFE-area, ≤130-word script, loop-line ending, `tail ≤ 0.3 s` rules from `AGENTS.md` apply.
-- Agent model in CI is text-only (`deepseek-v4.1-flash-free`); WebSearch is unavailable, WebFetch is.
+- Agent model in CI is text-only (`mimo-v2.6-flash-free`); WebSearch is unavailable, WebFetch is.
 - `public/<slug>/…` is copied into the Remotion bundle, which is what render shards download — clips need no extra artifact.
 
 ## Content rules (go into `ops/accounts/upwayyy.md`)

@@ -22,7 +22,7 @@ describe("account registry", () => {
     assert.equal(k.buffer.youtubeChannelId, "6aedb753e29c69a171803f6e");
     assert.equal(k.buffer.tiktokChannelId, "6aedb7fee29c69a171804662");
     assert.equal(k.buffer.instagramChannelId, "6aed5544e29c69a1717ba62e");
-    assert.equal(k.agent.model, "opencode/deepseek-v4.1-flash-free");
+    assert.equal(k.agent.model, "opencode/mimo-v2.6-flash-free");
     assert.ok(k.agent.files.includes("AGENTS.md"));
     assert.ok(k.agent.files.includes("docs/AUTOPILOT.md"));
     assert.ok(k.agent.files.includes("ops/ci-prompt.md"));
@@ -96,7 +96,7 @@ describe("account registry", () => {
     assert.equal(u.youtubeCategoryId, "20");
     assert.equal(u.madeForKids, false);
     assert.equal(u.tts.voice, "id-id-podcaster-1");
-    assert.equal(u.agent.model, "opencode/deepseek-v4.1-flash-free");
+    assert.equal(u.agent.model, "opencode/mimo-v2.6-flash-free");
     assert.deepEqual(u.agent.files, ["AGENTS.md", "ops/ci-prompt.md", "ops/accounts/upwayyy.md", "ops/topics/upwayyy.md"]);
     assert.deepEqual(u.buffer, {
       orgId: "6b0133b51b0e893dcb2b070c",
@@ -118,7 +118,7 @@ describe("account registry", () => {
     assert.equal(m.youtubeCategoryId, "27");
     assert.equal(m.madeForKids, false);
     assert.deepEqual(m.tts, { voice: "id-id-podcaster-1", style: "natural, warm, conversational" });
-    assert.equal(m.agent.model, "opencode/deepseek-v4.1-flash-free");
+    assert.equal(m.agent.model, "opencode/mimo-v2.6-flash-free");
     assert.deepEqual(m.agent.files, ["AGENTS.md", "ops/ci-prompt.md", "ops/accounts/mandor-bangunan.md", "ops/topics/mandor-bangunan.md"]);
     assert.match(m.agent.prompt, /ops\/accounts\/mandor-bangunan\.md/);
     assert.match(m.agent.prompt, /ops\/topics\/mandor-bangunan\.md/);

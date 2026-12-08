@@ -6,7 +6,7 @@
 ## Intent / Why
 
 Generated Shorts across all four channels (**Kali Aja Tau**, **Cerpenek**, **Sastra Mesin**, and **AI Labs**) currently feel static, blocky, and repetitive when watched:
-1. **Blocky, low-detail 3D scenes:** `Kit` (`src/engine/kit.ts`) only provides basic primitives (`box`, `cyl`, `ball`) plus a few island/character prefabs. When the autonomous CI agent (`deepseek-v4.1-flash-free`) builds mechanisms, buildings, or props, it stacks flat boxes and cylinders with very little mechanical or environmental detail.
+1. **Blocky, low-detail 3D scenes:** `Kit` (`src/engine/kit.ts`) only provides basic primitives (`box`, `cyl`, `ball`) plus a few island/character prefabs. When the autonomous CI agent (`mimo-v2.6-flash-free`) builds mechanisms, buildings, or props, it stacks flat boxes and cylinders with very little mechanical or environmental detail.
 2. **Weak line-by-line narration sync:** Scenes often hold a single slow camera drift for an entire 6–10 second shot while spoken lines pass by without corresponding visual state changes. Viewers hear new facts or actions in the voiceover without seeing parts activate, open, flow, or react at that exact beat.
 3. **Monotonous 2D motion cards (`ai-labs`):** Shots typically show one static-feeling block (`BentoGrid`, `TerminalCard`, `NodeFlow`, etc.) with only 3 built-in SVG illustrations, rather than evolving step-by-step with each spoken line.
 4. **No motion/beat verification in CI:** `scripts/account-gate.mts` and the `video.yml` still check only verify brand strings, audio sync, and a single still frame per shot (`> 10 KB`). A completely frozen shot or a script that ignores half its `L(n)` lines passes CI unchecked.
@@ -20,7 +20,7 @@ This project upgrades both visual engines, adds line-by-line beat choreography h
 - **Line-by-line narration choreography:** Provide simple, composable timing helpers in `src/engine/math.ts` so every spoken line `L(n)` visibly drives a reaction (part activation, cutaway reveal, character gesture/expression, particle flow surge, or camera micro-focus).
 - **More dynamic `ai-labs` motion shots:** Add line-synced beat progression, subtle stage camera drift, animated SVG data-packet flow, and new `IllustrationStage` variants in `src/engine/motion/`.
 - **Enforce quality before the 40-minute render:** Add a fast (< 2s) deterministic gate (`scripts/check-motion.mts`, wired into `video.yml`) that checks `L(n)` coverage, intra-shot object/camera motion across sampled timestamps, and minimum scene richness.
-- **Clear agent guidance:** Update `docs/AUTOPILOT.md` and `ops/accounts/{cerpenek,sastra-mesin,ai-labs}.md` so `deepseek-v4.1-flash-free` uses the new building blocks and beat helpers consistently.
+- **Clear agent guidance:** Update `docs/AUTOPILOT.md` and `ops/accounts/{cerpenek,sastra-mesin,ai-labs}.md` so `mimo-v2.6-flash-free` uses the new building blocks and beat helpers consistently.
 
 ### Non-Goals
 - Changing overlay layouts, fonts, header positions, callout auto-pinning, or karaoke caption styling/chunking (`src/engine/overlays/Overlays.tsx`, `scripts/timeline-core.mts`).
@@ -29,7 +29,7 @@ This project upgrades both visual engines, adds line-by-line beat choreography h
 - Building a runtime vision/screenshot critique loop for the CI agent.
 
 ### Anti-Goals
-- Making `Kit` helpers so complex or verbose that `deepseek-v4.1-flash-free` hits its CI timeout or introduces TypeScript errors.
+- Making `Kit` helpers so complex or verbose that `mimo-v2.6-flash-free` hits its CI timeout or introduces TypeScript errors.
 - Breaking `scripts/topics.test.mts`, `scripts/motion.test.mts`, `scripts/account-core.test.mts`, or `scripts/overlays.test.mts` assertions on existing channel briefs and components.
 - Introducing non-deterministic animations (`Math.random()`, `Date.now()`, cross-frame mutable state) that fail under Remotion's parallel frame/shard rendering.
 
@@ -50,7 +50,7 @@ This project upgrades both visual engines, adds line-by-line beat choreography h
 |---|---|---|---|
 | **1. Composable Engine Upgrade + Line-Beat Choreography + Motion Gate** | Upgrade `Kit` with CPU-cheap mechanical/diorama builders, add `L(n)` beat/pulse/focus helpers in `math.ts`, add multi-beat & diagram helpers to `engine/motion/`, update all 4 briefs, and enforce with a fast pre-render gate. | Preserves per-topic visual originality and stays fast on `--gl=swangle`; relies on CI agent wiring the improved primitives, verified by the new gate. | **Selected by user** |
 | 2. Pre-Built Declarative Scene Templates | Replace custom per-video `world.ts` / `shots.tsx` with 5–6 fixed parameterized templates driven by JSON config. | High consistency, low agent failure rate, but videos across a channel quickly look identical regardless of topic. | Rejected |
-| 3. Multi-Pass Vision Critique Loop in CI | Render sample frames per shot, inspect with a VLM, and rewrite scene code iteratively. | Not viable on `deepseek-v4.1-flash-free` (no vision, already near CI timeout). | Rejected |
+| 3. Multi-Pass Vision Critique Loop in CI | Render sample frames per shot, inspect with a VLM, and rewrite scene code iteratively. | Not viable on `mimo-v2.6-flash-free` (no vision, already near CI timeout). | Rejected |
 
 ## Architecture & Design
 
