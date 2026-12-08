@@ -14,6 +14,7 @@ Aturan pakai: pilih satu entri yang belum tayang di katalog channel ini, buka UR
 - kipas-angin: Mengapa bilah kipas angin melengkung mendorong udara ke depan — https://en.wikipedia.org/wiki/Fan_(machine) (Rumah Tangga)
 - televisi: Bagaimana layar televisi mengubah sinyal menjadi gambar bergerak — https://www.explainthatstuff.com/television.html (Rumah Tangga)
 - dispenser-air: Bagaimana dispenser menjaga air panas dan dingin sekaligus dalam satu bodi — https://en.wikipedia.org/wiki/Water_dispenser (Rumah Tangga)
+- setrika-listrik: Bagaimana setrika listrik memanaskan pelat dan menjaga suhu dengan termostat — https://en.wikipedia.org/wiki/Clothes_iron (Rumah Tangga)
 
 ## B. Dapur
 
@@ -34,6 +35,8 @@ Aturan pakai: pilih satu entri yang belum tayang di katalog channel ini, buka UR
 - pulpen-bola: Bagaimana bola logam kecil di ujung pulpen mengalirkan tinta tanpa bocor — https://en.wikipedia.org/wiki/Ballpoint_pen (Pribadi)
 - kunci-pintu: Bagaimana pin berbagai panjang sejajar saat anak kunci yang tepat masuk — https://en.wikipedia.org/wiki/Pin_tumbler_lock (Pribadi)
 - gunting: Mengapa dua bilah gunting sedikit melengkung agar memotong bersih dari pangkal ke ujung — https://en.wikipedia.org/wiki/Scissors (Pribadi)
+- pengering-rambut: Bagaimana pengering rambut meniup udara lewat kumparan panas untuk mengeringkan rambut — https://en.wikipedia.org/wiki/Hair_dryer (Pribadi)
+- korek-api-gas: Bagaimana korek api gas memercikkan api dari roda batu api atau percikan piezo — https://en.wikipedia.org/wiki/Lighter (Pribadi)
 
 ## D. Elektronik Sehari-hari
 
@@ -45,6 +48,7 @@ Aturan pakai: pilih satu entri yang belum tayang di katalog channel ini, buka UR
 - mouse-komputer: Bagaimana sensor optik memotret permukaan ribuan kali per detik untuk membaca gerak — https://www.explainthatstuff.com/computermouse.html (Elektronik)
 - keyboard-komputer: Bagaimana matriks tombol di keyboard mengenali huruf yang ditekan — https://www.explainthatstuff.com/computerkeyboards.html (Elektronik)
 - lampu-led: Bagaimana semikonduktor di lampu LED memancarkan cahaya tanpa filamen panas — https://www.explainthatstuff.com/diodes.html (Elektronik)
+- senter: Bagaimana senter memfokuskan cahaya lampu menjadi sorot lurus dengan reflektor — https://en.wikipedia.org/wiki/Flashlight (Elektronik)
 
 ## E. Utilitas Rumah
 
