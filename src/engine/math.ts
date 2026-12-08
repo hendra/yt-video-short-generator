@@ -54,8 +54,10 @@ export const makeCtx = (tl: Timeline): Ctx => ({
   },
 });
 
-export const shotAt = (tl: Timeline, t: number) =>
-  tl.shots.find((s) => t >= s.s && t < s.e) ?? tl.shots[tl.shots.length - 1];
+export const shotAt = (tl: Timeline, t: number) => {
+  if (!tl.shots?.length) throw new Error(`Timeline has no shots (t=${t})`);
+  return tl.shots.find((s) => t >= s.s && t < s.e) ?? tl.shots[tl.shots.length - 1];
+};
 
 /**
  * Camera that moves through keyframes [position, target] with smoothstep easing.

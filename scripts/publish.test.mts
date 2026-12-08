@@ -16,11 +16,24 @@ import {
   settleAction,
   resolveSlot,
   slotFor,
+  validateCloudinaryUpload,
   validatePublishJson,
   youtubeMetadata,
   youtubeSafe,
 } from "./publish-lib.mts";
 import { ACCOUNTS } from "../src/accounts.ts";
+
+describe("validateCloudinaryUpload", () => {
+  test("accepts a complete video upload response", () => {
+    assert.deepEqual(validateCloudinaryUpload({ secure_url: "https://cdn/v.mp4", bytes: 123, resource_type: "video" }, 123), []);
+  });
+  test("rejects missing secure_url, wrong resource_type, or byte mismatch", () => {
+    assert.ok(validateCloudinaryUpload({ secure_url: "", bytes: 123, resource_type: "video" }, 123).join().includes("secure_url"));
+    assert.ok(validateCloudinaryUpload({ secure_url: "https://x", bytes: 123, resource_type: "image" }, 123).join().includes("resource_type"));
+    assert.ok(validateCloudinaryUpload({ secure_url: "https://x", bytes: 123 }, 123).join().includes("resource_type"));
+    assert.ok(validateCloudinaryUpload({ secure_url: "https://x", bytes: 12, resource_type: "video" }, 123).join().includes("bytes mismatch"));
+  });
+});
 
 describe("cloudinary signature (shipped helper)", () => {
   test("sorts params alphabetically", () => {
@@ -234,6 +247,13 @@ describe("resolveSlot (publish --slot/--date)", () => {
     assert.equal(typeof resolveSlot("siang", "21-11-2026", now), "string");
     assert.equal(typeof resolveSlot("siang", undefined, now), "string");
     assert.equal(typeof resolveSlot(undefined, "2026-11-21", now), "string");
+    assert.equal(typeof resolveSlot("siang", "2026-02-31", now), "string");
+    assert.equal(typeof resolveSlot("siang", "2026-13-01", now), "string");
+  });
+
+  test("accepts a valid leap day and rejects a non-leap one", () => {
+    assert.deepEqual(resolveSlot("siang", "2024-02-29", now), { slot: "siang", date: "2024-02-29" });
+    assert.equal(typeof resolveSlot("siang", "2025-02-29", now), "string");
   });
 });
 

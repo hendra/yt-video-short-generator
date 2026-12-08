@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { CERPENEK_MOODS, MOODS_BY_ACCOUNT, ffmpegMusicArgs, musicDirFor, readVideoAccount, resolveMusicTrack } from "./music.mts";
+import { CERPENEK_MOODS, MOODS_BY_ACCOUNT, ffmpegMusicArgs, musicDirFor, readVideoAccount, resolveMusicTrack, stereoWavBuffer } from "./music.mts";
 
 describe("resolveMusicTrack", () => {
   test("returns null when config.music is omitted for any account", () => {
@@ -56,6 +56,20 @@ describe("readVideoAccount", () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe("stereoWavBuffer", () => {
+  test("delays right channel with silence (no wraparound)", () => {
+    const sr = 1000;
+    const mix = new Float32Array([1, 0.5, 0.25, 0]);
+    const buf = stereoWavBuffer(mix, sr, 0.002); // 2-sample delay
+    const left0 = buf.readInt16LE(44);
+    assert.ok(left0 > 0);
+    assert.equal(buf.readInt16LE(46), 0); // right sample 0 = silence
+    assert.equal(buf.readInt16LE(46 + 4), 0); // right sample 1 = silence
+    assert.equal(buf.readInt16LE(46 + 2 * 4), left0); // right sample 2 = delayed left sample 0
+    assert.equal(buf.readInt16LE(46 + 3 * 4), buf.readInt16LE(44 + 4)); // right sample 3 = delayed left sample 1
   });
 });
 

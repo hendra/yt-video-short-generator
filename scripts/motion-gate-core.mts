@@ -9,6 +9,69 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Scene, type Object3D } from "three";
 import type { Timeline, VideoDef3D, VideoDefMotion } from "../src/engine/types";
 
+/** Strip comments and string literal contents so pattern checks only see code. Preserves newlines. */
+export const stripCommentsAndStrings = (source: string): string => {
+  let out = "";
+  let i = 0;
+  const n = source.length;
+  const stack: Array<"code" | "tpl" | "tplExpr"> = ["code"];
+  let lineComment = false;
+  let blockComment = false;
+  let sq = false;
+  let dq = false;
+  const tplExprBraces: number[] = [];
+  const top = () => stack[stack.length - 1];
+
+  while (i < n) {
+    const c = source[i];
+    const next = source[i + 1];
+
+    if (lineComment) {
+      if (c === "\n") { lineComment = false; out += "\n"; } else { out += " "; }
+      i++; continue;
+    }
+    if (blockComment) {
+      if (c === "*" && next === "/") { blockComment = false; out += "  "; i += 2; }
+      else { out += c === "\n" ? "\n" : " "; i++; }
+      continue;
+    }
+    if (sq) {
+      if (c === "\\") { out += "  "; i += 2; continue; }
+      if (c === "'") { sq = false; out += " "; i++; continue; }
+      out += c === "\n" ? "\n" : " "; i++; continue;
+    }
+    if (dq) {
+      if (c === "\\") { out += "  "; i += 2; continue; }
+      if (c === '"') { dq = false; out += " "; i++; continue; }
+      out += c === "\n" ? "\n" : " "; i++; continue;
+    }
+    if (top() === "tpl") {
+      if (c === "\\") { out += "  "; i += 2; continue; }
+      if (c === "$" && next === "{") { out += "  "; i += 2; stack.push("tplExpr"); tplExprBraces.push(0); continue; }
+      if (c === "`") { stack.pop(); out += " "; i++; continue; }
+      out += c === "\n" ? "\n" : " "; i++; continue;
+    }
+
+    // code or tplExpr
+    if (c === "/" && next === "/") { lineComment = true; out += "  "; i += 2; continue; }
+    if (c === "/" && next === "*") { blockComment = true; out += "  "; i += 2; continue; }
+    if (c === "'") { sq = true; out += " "; i++; continue; }
+    if (c === '"') { dq = true; out += " "; i++; continue; }
+    if (c === "`") { stack.push("tpl"); out += " "; i++; continue; }
+    if (top() === "tplExpr") {
+      if (c === "{") { tplExprBraces[tplExprBraces.length - 1]++; out += c; i++; continue; }
+      if (c === "}") {
+        const d = tplExprBraces[tplExprBraces.length - 1];
+        if (d === 0) { tplExprBraces.pop(); stack.pop(); out += " "; i++; continue; }
+        tplExprBraces[tplExprBraces.length - 1] = d - 1;
+        out += c; i++; continue;
+      }
+    }
+    out += c; i++;
+  }
+  return out;
+};
+
 export const THRESHOLDS = {
   /** Share of script lines that must be wired to an animation cue. */
   lineCoverage: 0.7,
@@ -24,8 +87,9 @@ export const THRESHOLDS = {
 
 /** Distinct `L(n)` / `ctx.L(n)` references, limited to the lines the script actually has. */
 export const lineCoverage = (source: string, lineCount: number): { covered: number; ratio: number } => {
+  const code = stripCommentsAndStrings(source);
   const seen = new Set<number>();
-  for (const m of source.matchAll(/\.?L\((\d+)\)/g)) {
+  for (const m of code.matchAll(/\.?L\((\d+)\)/g)) {
     const n = Number(m[1]);
     if (n >= 1 && n <= lineCount) seen.add(n);
   }
@@ -35,12 +99,13 @@ export const lineCoverage = (source: string, lineCount: number): { covered: numb
 
 /** Non-deterministic calls: Remotion renders frames out of order across parallel shards. */
 export const findForbidden = (source: string): string[] => {
+  const code = stripCommentsAndStrings(source);
   const hits: string[] = [];
   for (const [name, re] of [
     ["Math.random", /\bMath\.random\s*\(/g],
     ["Date.now", /\bDate\.now\s*\(/g],
   ] as const) {
-    const n = source.match(re)?.length ?? 0;
+    const n = code.match(re)?.length ?? 0;
     for (let i = 0; i < n; i++) hits.push(name);
   }
   return hits;

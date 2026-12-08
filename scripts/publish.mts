@@ -26,7 +26,7 @@ import path from "node:path";
 import { ROOT, loadDotenv } from "./lib.mts";
 import { fetchPublishedVideos } from "./fetch-published-videos.mts";
 import { findDuplicate, type CandidatePost } from "./duplicate-core.mts";
-import { cloudinarySign, validatePublishJson, extractBufferError, instagramCaptionFor, instagramInput, youtubeSafe, youtubeMetadata, resolveSlot, dueAt, postTiming, settleAction, type Platform, type PostTiming } from "./publish-lib.mts";
+import { cloudinarySign, validateCloudinaryUpload, validatePublishJson, extractBufferError, instagramCaptionFor, instagramInput, youtubeSafe, youtubeMetadata, resolveSlot, dueAt, postTiming, settleAction, type Platform, type PostTiming } from "./publish-lib.mts";
 import { ACCOUNT_IDS, accountById, isAccountId, isConfigured, missingConfigFields } from "../src/accounts.ts";
 
 loadDotenv();
@@ -107,8 +107,8 @@ const upRaw = await upRes.text();
 let up: { secure_url?: string; bytes?: number; resource_type?: string; error?: { message: string } } = {};
 try { up = JSON.parse(upRaw); } catch { fail(`Cloudinary HTTP ${upRes.status}: non-JSON response (${upRaw.slice(0, 200)})`); }
 if (!upRes.ok) fail(`Cloudinary ${upRes.status}: ${up.error?.message ?? JSON.stringify(up)}`);
-if (up.bytes !== fileBuf.length) fail(`Cloudinary bytes mismatch: expected ${fileBuf.length}, got ${up.bytes}`);
-if (up.resource_type && up.resource_type !== "video") fail(`Cloudinary resource_type is "${up.resource_type}" (expected "video") — refusing to publish.`);
+const upProblems = validateCloudinaryUpload(up, fileBuf.length);
+if (upProblems.length) fail(`Cloudinary response invalid (refusing before Buffer post): ${upProblems.join("; ")}`);
 console.log(`  -> ${up.secure_url}`);
 
 // ---------- 2. Buffer GraphQL createPost, scheduled at the slot's air time per platform

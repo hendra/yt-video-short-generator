@@ -12,6 +12,17 @@ export const cloudinarySign = (params: Record<string, string | number>, secret: 
     .update(Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join("&") + secret)
     .digest("hex");
 
+export type CloudinaryUpload = { secure_url?: unknown; bytes?: unknown; resource_type?: unknown; error?: { message?: unknown } };
+
+/** Problems with a Cloudinary upload response ([] = safe to publish). */
+export const validateCloudinaryUpload = (up: CloudinaryUpload, expectedBytes: number): string[] => {
+  const problems: string[] = [];
+  if (typeof up.secure_url !== "string" || !up.secure_url.trim()) problems.push("missing/empty secure_url");
+  if (up.resource_type !== "video") problems.push(`resource_type must be "video" (got ${JSON.stringify(up.resource_type)})`);
+  if (up.bytes !== expectedBytes) problems.push(`bytes mismatch: expected ${expectedBytes}, got ${String(up.bytes)}`);
+  return problems;
+};
+
 export type PublishMeta = { title: string; description: string; tiktokTitle: string; tiktokCaption: string; instagramCaption?: string; catatan?: string };
 
 /** YouTube rejects "<" and ">" in titles and descriptions; swap them for full-width look-alikes. */
@@ -93,6 +104,13 @@ export const slotFor = (now: Date): { slot: Slot; date: string } => {
 };
 
 /** Slot for a publish run: --slot/--date as a pair (fixed at run start by CI), else the slot for `now`. Returns an error string when invalid. */
+const isValidYmd = (date: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return false;
+  return d.toISOString().slice(0, 10) === date;
+};
+
 export const resolveSlot = (
   slot: string | undefined,
   date: string | undefined,
@@ -101,7 +119,7 @@ export const resolveSlot = (
   if (slot === undefined && date === undefined) return slotFor(now);
   if (slot === undefined || date === undefined) return "--slot and --date must be given together";
   if (!isSlot(slot)) return `--slot "${slot}" tidak dikenal (valid: ${SLOTS.join(", ")})`;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return `--date "${date}" bukan YYYY-MM-DD`;
+  if (!isValidYmd(date)) return `--date "${date}" bukan YYYY-MM-DD`;
   return { slot, date };
 };
 

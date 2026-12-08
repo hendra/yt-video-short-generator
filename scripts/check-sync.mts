@@ -9,6 +9,7 @@ import type { Timeline } from "../src/engine/types";
 import { speechSegments } from "./align-core.mts";
 import { publicDir, videoDir, videoIdArg } from "./lib.mts";
 import { checkTimelineSync } from "./sync-core.mts";
+import { validateTimelineStructure } from "./timeline-core.mts";
 
 const id = videoIdArg();
 const voPath = path.join(publicDir(id), "vo.mp3");
@@ -24,6 +25,12 @@ if (!fs.existsSync(tlPath)) {
 }
 
 const tl = JSON.parse(fs.readFileSync(tlPath, "utf8")) as Timeline;
+const structural = validateTimelineStructure(tl);
+if (structural.length) {
+  console.error(`Timeline structure invalid for ${id} (${structural.length} issues):`);
+  for (const e of structural) console.error(`  - ${e}`);
+  process.exit(1);
+}
 const { dur, segs } = speechSegments(voPath);
 const errs = checkTimelineSync(tl, segs, dur);
 
