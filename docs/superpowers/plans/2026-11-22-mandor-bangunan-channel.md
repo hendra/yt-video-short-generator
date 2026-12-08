@@ -93,7 +93,7 @@ Update `"holds exactly the five known accounts..."` → six known accounts (`["k
 - `brand` is `{ prefix: "Mandor ", accent: "Bangunan" }`
 - `youtubeCategoryId === "27"`, `madeForKids === false`
 - `tts` is `{ voice: "id-id-podcaster-1", style: "natural, warm, conversational" }`
-- `agent.model === "opencode/mimo-v2.6-flash-free"`
+- `agent.model === "opencode/deepseek-v4.1-flash-free"`
 - `agent.files` is `["AGENTS.md", "ops/ci-prompt.md", "ops/accounts/mandor-bangunan.md", "ops/topics/mandor-bangunan.md"]`
 - `agent.prompt` mentions `ops/accounts/mandor-bangunan.md`, `ops/topics/mandor-bangunan.md`, `override ops/ci-prompt.md`, and `docs/AUTOPILOT.md does NOT apply`
 - `isConfigured(ACCOUNTS["mandor-bangunan"]) === false` and `missingConfigFields(ACCOUNTS["mandor-bangunan"])` equals `["buffer.orgId", "buffer.youtubeChannelId", "buffer.tiktokChannelId", "buffer.instagramChannelId"]`.

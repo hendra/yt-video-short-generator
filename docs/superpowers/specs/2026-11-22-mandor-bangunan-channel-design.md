@@ -65,7 +65,7 @@ Why a separate channel: `kali-aja` covers general trending Indonesian science/te
   - `madeForKids`: `false`
   - `tts`: `{ voice: "id-id-podcaster-1", style: "natural, warm, conversational" }`
   - `agent`:
-    - `model`: `"opencode/mimo-v2.6-flash-free"`
+    - `model`: `"opencode/deepseek-v4.1-flash-free"`
     - `prompt`: `"You are in CI. Follow AGENTS.md and ops/ci-prompt.md exactly. Follow ops/accounts/mandor-bangunan.md (channel brief) and ops/topics/mandor-bangunan.md (topic backlog) — they are part of your instructions, they override ops/ci-prompt.md where they differ, and docs/AUTOPILOT.md does NOT apply to this channel. Stop before any publish/upload/render step."`
     - `files`: `["AGENTS.md", "ops/ci-prompt.md", "ops/accounts/mandor-bangunan.md", "ops/topics/mandor-bangunan.md"]`
 
