@@ -30,24 +30,27 @@ export const brandLine = (account: Account): string =>
   `brand: { prefix: ${JSON.stringify(account.brand.prefix)}, accent: ${JSON.stringify(account.brand.accent)} }`;
 
 /**
- * Problems with the brand of a generated video source: the account's own literals must be
- * present, and no other account's brand may be there instead.
+ * Problems with the runtime brand of a generated video: the registered VideoDef brand must
+ * match the account exactly, and no other account's brand may be used.
  */
-export const brandProblems = (source: string, account: Account, all: readonly Account[]): string[] => {
+export const brandProblems = (brand: unknown, account: Account, all: readonly Account[]): string[] => {
   const problems: string[] = [];
-  if (!source.includes(`prefix: ${JSON.stringify(account.brand.prefix)}`)) {
-    problems.push(`brand prefix "${account.brand.prefix}" tidak ditemukan (harus: ${brandLine(account)})`);
+  const b = (brand && typeof brand === "object" ? (brand as { prefix?: unknown; accent?: unknown }) : null);
+  const prefix = b?.prefix;
+  const accent = b?.accent;
+  if (prefix !== account.brand.prefix) {
+    problems.push(`brand prefix ${JSON.stringify(prefix ?? "")} tidak sesuai (harus: ${brandLine(account)})`);
   }
-  if (!source.includes(`accent: ${JSON.stringify(account.brand.accent)}`)) {
-    problems.push(`brand accent "${account.brand.accent}" tidak ditemukan (harus: ${brandLine(account)})`);
+  if (accent !== account.brand.accent) {
+    problems.push(`brand accent ${JSON.stringify(accent ?? "")} tidak sesuai (harus: ${brandLine(account)})`);
   }
   for (const other of all) {
     if (other.id === account.id) continue;
-    if (source.includes(`prefix: ${JSON.stringify(other.brand.prefix)}`)) {
+    if (prefix === other.brand.prefix || accent === other.brand.accent) {
       problems.push(`brand milik akun lain (${other.id}) — akun ini harus pakai brand ${account.id}`);
     }
   }
-  return problems;
+  return [...new Set(problems)];
 };
 
 /** Problems with the account a finished video declares vs the account the run is for. */

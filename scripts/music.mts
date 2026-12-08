@@ -84,6 +84,24 @@ export const ffmpegMusicArgs = (inputMp3: string, outputWav: string, dur: number
   ];
 };
 
+export const stereoWavBuffer = (mix: Float32Array, sr: number, delaySeconds = 0.012): Buffer => {
+  const N = mix.length;
+  const delay = Math.floor(delaySeconds * sr);
+  let peak = 1e-9;
+  for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(mix[i]));
+  const buf = Buffer.alloc(44 + N * 4);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write("WAVEfmt ", 8);
+  buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(sr, 24);
+  buf.writeUInt32LE(sr * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(N * 4, 40);
+  const q = (x: number) => Math.max(-32768, Math.min(32767, Math.round((x / peak) * 0.6 * 32767)));
+  for (let i = 0; i < N; i++) {
+    buf.writeInt16LE(q(mix[i]), 44 + i * 4);
+    const j = i - delay;
+    buf.writeInt16LE(j >= 0 ? q(mix[j]) : 0, 46 + i * 4);
+  }
+  return buf;
+};
+
 const synthesizeLofiBed = (tl: Timeline, outWav: string) => {
   const SR = 44100, BPM = 92, BEAT = 60 / BPM, BAR = 4 * BEAT;
   const DUR = tl.dur;
@@ -152,20 +170,10 @@ const synthesizeLofiBed = (tl: Timeline, outWav: string) => {
     addAt(drums, c - 0.6, sig);
   }
   const mix = new Float32Array(N), master = env(N, 0.8, 2.5);
-  let peak = 1e-9;
-  for (let i = 0; i < N; i++) { mix[i] = (0.9 * pad[i] + pluck[i] + drums[i]) * master[i]; peak = Math.max(peak, Math.abs(mix[i])); }
+  for (let i = 0; i < N; i++) mix[i] = (0.9 * pad[i] + pluck[i] + drums[i]) * master[i];
 
   // 16-bit stereo WAV (right channel delayed 12 ms for width)
-  const delay = Math.floor(0.012 * SR);
-  const buf = Buffer.alloc(44 + N * 4);
-  buf.write("RIFF", 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write("WAVEfmt ", 8);
-  buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(SR, 24);
-  buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(N * 4, 40);
-  const q = (x: number) => Math.max(-32768, Math.min(32767, Math.round((x / peak) * 0.6 * 32767)));
-  for (let i = 0; i < N; i++) {
-    buf.writeInt16LE(q(mix[i]), 44 + i * 4);
-    buf.writeInt16LE(q(mix[(i - delay + N) % N]), 46 + i * 4);
-  }
+  const buf = stereoWavBuffer(mix, SR, 0.012);
   fs.writeFileSync(outWav, buf);
   console.log(`music.wav written (${DUR.toFixed(1)}s)`);
 };

@@ -21,14 +21,25 @@ export type VideoConfig = {
 };
 
 /** naskah.txt: lines formatted "NN  text". Everything else is a comment. */
-export const readScript = (id: string): string[] => {
-  const raw = fs.readFileSync(path.join(videoDir(id), "naskah.txt"), "utf8");
-  return raw
+export const parseScript = (raw: string): string[] => {
+  const rows = raw
     .split(/\r?\n/)
-    .map((l) => /^(\d{2})\s+(.*)$/.exec(l))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => m[2].trim());
+    .map((line, i) => ({ line, i: i + 1, m: /^(\d{2})\s+(.*)$/.exec(line) }))
+    .filter((r): r is { line: string; i: number; m: RegExpExecArray } => r.m !== null);
+  if (rows.length === 0) throw new Error('No script lines: naskah.txt has no valid "NN  text" lines');
+  rows.forEach((r, idx) => {
+    const expected = String(idx + 1).padStart(2, "0");
+    if (r.m[1] !== expected) {
+      throw new Error(`naskah.txt line ${r.i}: nomor ${r.m[1]} tidak sequential (diharapkan ${expected})`);
+    }
+    if (!r.m[2].trim()) {
+      throw new Error(`naskah.txt line ${r.i}: teks kosong`);
+    }
+  });
+  return rows.map((r) => r.m[2].trim());
 };
+
+export const readScript = (id: string): string[] => parseScript(fs.readFileSync(path.join(videoDir(id), "naskah.txt"), "utf8"));
 
 export const readConfig = (id: string): VideoConfig => JSON.parse(fs.readFileSync(path.join(videoDir(id), "config.json"), "utf8"));
 

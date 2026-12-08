@@ -28,6 +28,15 @@ describe("lineCoverage", () => {
   test("counts every line when all are used", () => {
     assert.equal(lineCoverage("L(1) L(2) L(3)", 3).ratio, 1);
   });
+
+  test("ignores L(n) references inside comments and string literals", () => {
+    assert.equal(lineCoverage("// L(1) L(2)\nconst x = 1;", 4).covered, 0);
+    assert.equal(lineCoverage("/* L(1) L(2) */ const y = 1;", 4).covered, 0);
+    assert.equal(lineCoverage('const s = "L(1) L(2)";', 4).covered, 0);
+    assert.equal(lineCoverage("const s = 'L(1)';", 4).covered, 0);
+    assert.equal(lineCoverage("const s = `L(1) ${L(2)}`;", 4).covered, 1);
+    assert.equal(lineCoverage("L(1); // L(2)\n/* L(3) */ L(4)", 4).covered, 2);
+  });
 });
 
 describe("findForbidden", () => {
@@ -36,6 +45,14 @@ describe("findForbidden", () => {
     assert.equal(findForbidden("Math.random()").length, 1);
     assert.equal(findForbidden("Date.now()").length, 1);
     assert.equal(findForbidden("Math.random() + Date.now()").length, 2);
+  });
+
+  test("ignores forbidden calls inside comments and string literals", () => {
+    assert.deepEqual(findForbidden("// Math.random()"), []);
+    assert.deepEqual(findForbidden("/* Date.now() */"), []);
+    assert.deepEqual(findForbidden('const s = "Math.random()";'), []);
+    assert.deepEqual(findForbidden("const s = `Date.now()`;"), []);
+    assert.deepEqual(findForbidden("`x ${Math.random()}`"), ["Math.random"]);
   });
 });
 

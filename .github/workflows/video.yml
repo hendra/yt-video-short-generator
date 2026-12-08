@@ -32,17 +32,43 @@ concurrency:
 permissions:
   contents: read
 
-# build (agent + gates + bundle) -> render (N shards in parallel, video only) -> publish (concat + audio + upload)
+# resolve (allowlist) -> build (agent + gates + bundle) -> render (N shards in parallel, video only) -> publish (concat + audio + upload)
 # A run is scoped to ONE channel account (Kali Aja, AI Labs, Cerpenek or Sastra Mesin), selected by the trigger:
 #   repository_dispatch client_payload.account, or workflow_dispatch input `account`.
+# The account is mapped through an explicit allowlist before any job-level GitHub Environment is resolved,
+# so arbitrary input cannot select an arbitrary environment or expose its secrets.
 # Publish/Slack secrets live in repo secrets + per-account environments (build and publish jobs
 # reference the environment matching their account). Environment secrets override repo secrets of the
 # same name; unset environment secrets fall back to repo secrets. The build job's published-video lookup
 # is a step-scoped BUFFER_ACCESS_TOKEN only, written to /tmp and never into .env or the repo.
 jobs:
-  build:
+  resolve:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.account || github.event.client_payload.account || 'kali-aja' }}
+    timeout-minutes: 5
+    outputs:
+      account: ${{ steps.account.outputs.account }}
+    steps:
+      - name: Resolve account (allowlisted)
+        id: account
+        env:
+          INPUT_ACCOUNT: ${{ inputs.account || github.event.client_payload.account || 'kali-aja' }}
+        run: |
+          set -euo pipefail
+          case "$INPUT_ACCOUNT" in
+            kali-aja|ai-labs|cerpenek|sastra-mesin|upwayyy|mandor-bangunan)
+              echo "account=$INPUT_ACCOUNT" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unknown account: $INPUT_ACCOUNT" >&2
+              echo "Allowed accounts: kali-aja, ai-labs, cerpenek, sastra-mesin, upwayyy, mandor-bangunan" >&2
+              exit 1
+              ;;
+          esac
+
+  build:
+    needs: resolve
+    runs-on: ubuntu-latest
+    environment: ${{ needs.resolve.outputs.account }}
     timeout-minutes: 180
     outputs:
       slug: ${{ steps.slug.outputs.slug || steps.manualslug.outputs.slug }}
@@ -75,14 +101,37 @@ jobs:
           which google-chrome ffmpeg
 
       # Autopilot-only: the agent needs the opencode CLI, which the hosted
-      # runner doesn't have. Install latest v2 via the official installer.
+      # runner doesn't have. Install a pinned, checksum-verified release.
       - name: Install opencode
         id: install
         if: github.event.inputs.slug == ''
+        env:
+          OPENCODE_VERSION: "1.19.6"
+          OPENCODE_SHA256_LINUX_X64: "47734e08968b30cc22a0bffb6d9feeed76ad4aa743213a12122040392d09a057"
         run: |
-          curl -fsSL https://opencode.ai/v2/install | bash
-          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
-          "$HOME/.opencode/bin/opencode" --version
+          set -euo pipefail
+          case "$(uname -s)-$(uname -m)" in
+            Linux-x86_64)
+              asset="opencode-linux-x64.tar.gz"
+              checksum="$OPENCODE_SHA256_LINUX_X64"
+              ;;
+            *)
+              echo "Unsupported runner platform: $(uname -s)-$(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+          archive="$RUNNER_TEMP/$asset"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/${asset}" \
+            --output "$archive"
+          echo "${checksum}  ${archive}" | sha256sum --check --strict
+          install_dir="$RUNNER_TEMP/opencode-bin"
+          mkdir -p "$install_dir"
+          tar -xzf "$archive" -C "$install_dir"
+          chmod 755 "$install_dir/opencode"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          test "$("$install_dir/opencode" --version)" = "$OPENCODE_VERSION"
+
 
       # The agent gets a GEMINI_API_KEY and nothing else. The published-video lookup uses a step-scoped
       # BUFFER_ACCESS_TOKEN and writes only public metadata to /tmp; no .env or repo data is used.
@@ -168,7 +217,7 @@ jobs:
           ARGS=()
           for f in "${FILES[@]}"; do ARGS+=(--file "$f"); done
           set +e
-          "$HOME/.opencode/bin/opencode" run --auto --standalone --model "$AGENT_MODEL" "${ARGS[@]}" "$AGENT_PROMPT" 2>&1 | tee /tmp/opencode-agent.log
+          opencode run --auto --standalone --model "$AGENT_MODEL" "${ARGS[@]}" "$AGENT_PROMPT" 2>&1 | tee /tmp/opencode-agent.log
           AGENT_STATUS=${PIPESTATUS[0]}
           if [ "$AGENT_STATUS" -ne 0 ]; then
             echo "::warning title=Agent exited $AGENT_STATUS::agent exited non-zero; relying on deterministic downstream gates"

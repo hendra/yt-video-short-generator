@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ACCOUNTS, accountById, isAccountId } from "../src/accounts.ts";
+import type { VideoDef } from "../src/engine/types.ts";
 import { accountMusicProblems, accountProblems, aiLabsVideoProblems, brandProblems, instagramCaptionProblems, loopTailProblem, mandorBangunanVideoProblems, sastraMesinVideoProblems, upwayyyVideoProblems } from "./account-core.mts";
 import { ROOT, videoDir } from "./lib.mts";
 
@@ -54,7 +55,22 @@ if (!fs.existsSync(indexPath)) {
   problems.push(`missing ${indexPath}`);
 } else {
   indexSource = fs.readFileSync(indexPath, "utf8");
-  problems.push(...brandProblems(indexSource, account, Object.values(ACCOUNTS)));
+}
+
+let registeredVideo: VideoDef | undefined;
+try {
+  const { VIDEOS } = await import("../src/videos/registry.ts");
+  registeredVideo = (VIDEOS as Record<string, VideoDef>)[slug];
+} catch (e) {
+  problems.push(`src/videos/registry.ts: tidak bisa dimuat (${(e as Error).message})`);
+}
+
+if (!registeredVideo) {
+  if (fs.existsSync(indexPath)) {
+    problems.push(`src/videos/registry.ts: "${slug}" tidak terdaftar (video harus terdaftar agar brand runtime bisa divalidasi)`);
+  }
+} else {
+  problems.push(...brandProblems(registeredVideo.brand, account, Object.values(ACCOUNTS)));
 }
 
 if (account.id === "sastra-mesin") {
@@ -78,15 +94,14 @@ if (account.id === "ai-labs") {
 }
 
 if (account.id === "upwayyy") {
-  const { VIDEOS } = await import("../src/videos/registry.ts");
-  const video = VIDEOS[slug];
+  const video = registeredVideo;
   const clipPaths =
     video?.mode === "footage"
       ? Object.values(
           video.shots({
             tl: video.timeline,
-            L: (n) => video.timeline.lines[n - 1],
-            shot: (id) => video.timeline.shots.find((s) => s.id === id)!,
+            L: (n: number) => video.timeline.lines[n - 1]!,
+            shot: (id: string) => video.timeline.shots.find((s) => s.id === id)!,
           }),
         ).map((s) => s.clip)
       : [];

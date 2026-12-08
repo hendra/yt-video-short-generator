@@ -44,20 +44,28 @@ describe("scriptWordProblem", () => {
 });
 
 describe("brandProblems", () => {
-  test("accepts the account's own brand literal", () => {
-    assert.deepEqual(brandProblems('brand: { prefix: "AI ", accent: "Labs" },', aiLabs, ALL_ACCOUNTS), []);
-    assert.deepEqual(brandProblems('brand: { prefix: "Kali Aja ", accent: "Tau" },', kaliAja, ALL_ACCOUNTS), []);
+  test("accepts the account's own runtime brand", () => {
+    assert.deepEqual(brandProblems({ prefix: "AI ", accent: "Labs" }, aiLabs, ALL_ACCOUNTS), []);
+    assert.deepEqual(brandProblems({ prefix: "Kali Aja ", accent: "Tau" }, kaliAja, ALL_ACCOUNTS), []);
   });
 
-  test("rejects a missing brand literal", () => {
-    const problems = brandProblems('brand: { prefix: "AI", accent: "Labs" },', aiLabs, ALL_ACCOUNTS);
+  test("rejects a mismatched brand value", () => {
+    const problems = brandProblems({ prefix: "AI", accent: "Labs" }, aiLabs, ALL_ACCOUNTS);
     assert.ok(problems.some((p) => p.includes("prefix")), problems.join("; "));
   });
 
   test("rejects another account's brand", () => {
-    const problems = brandProblems('brand: { prefix: "Kali Aja ", accent: "Tau" },', aiLabs, ALL_ACCOUNTS);
+    const problems = brandProblems({ prefix: "Kali Aja ", accent: "Tau" }, aiLabs, ALL_ACCOUNTS);
     assert.ok(problems.some((p) => p.includes("akun lain")), problems.join("; "));
     assert.ok(problems.some((p) => p.includes("kali-aja")), problems.join("; "));
+  });
+
+  test("rejects missing/invalid runtime brand (comments/strings cannot satisfy)", () => {
+    for (const brand of [undefined, null, "", 'brand: { prefix: "AI ", accent: "Labs" }']) {
+      const problems = brandProblems(brand, aiLabs, ALL_ACCOUNTS);
+      assert.ok(problems.length > 0, `expected problems for ${JSON.stringify(brand)}`);
+      assert.ok(problems.some((p) => p.includes("prefix") || p.includes("accent")), problems.join("; "));
+    }
   });
 });
 

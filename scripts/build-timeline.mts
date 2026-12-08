@@ -8,11 +8,17 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Chunk, Line, ShotSpan, Timeline, Word } from "../src/engine/types";
 import { type Alignment, readConfig, readScript, videoDir, videoIdArg } from "./lib.mts";
-import { chunksOf, normWord as norm } from "./timeline-core.mts";
+import { chunksOf, normWord as norm, validateConfig, validateTimelineStructure } from "./timeline-core.mts";
 
 const id = videoIdArg();
 const lines = readScript(id);
 const cfg = readConfig(id);
+const configProblems = validateConfig(cfg, lines.length);
+if (configProblems.length) {
+  console.error(`config.json invalid for ${id}:`);
+  for (const p of configProblems) console.error(`  - ${p}`);
+  process.exit(1);
+}
 const al: Alignment = JSON.parse(fs.readFileSync(path.join(videoDir(id), "alignment.json"), "utf8"));
 
 // ---------- map aligned words onto script words (tolerates small differences, e.g. normalised numbers)
@@ -68,6 +74,12 @@ const shots: ShotSpan[] = cfg.shots.map(([sid, first], i) => ({
 }));
 
 const tl: Timeline = { dur, lines: outLines, chunks, shots };
+const tlProblems = validateTimelineStructure(tl);
+if (tlProblems.length) {
+  console.error(`timeline invalid for ${id}:`);
+  for (const p of tlProblems) console.error(`  - ${p}`);
+  process.exit(1);
+}
 fs.writeFileSync(path.join(videoDir(id), "timeline.json"), JSON.stringify(tl, null, 1));
 console.log(`timeline.json: ${dur.toFixed(1)}s, ${outLines.length} lines, ${chunks.length} caption chunks, ${matched}/${script.length} words matched (${al.source})`);
 for (const s of shots) console.log(`  shot ${s.id}: ${s.s.toFixed(2)} – ${s.e.toFixed(2)}`);
