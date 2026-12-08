@@ -219,8 +219,22 @@ jobs:
           set +e
           opencode run --auto --standalone --model "$AGENT_MODEL" "${ARGS[@]}" "$AGENT_PROMPT" 2>&1 | tee /tmp/opencode-agent.log
           AGENT_STATUS=${PIPESTATUS[0]}
+          set -e
           if [ "$AGENT_STATUS" -ne 0 ]; then
-            echo "::warning title=Agent exited $AGENT_STATUS::agent exited non-zero; relying on deterministic downstream gates"
+            echo "::warning title=Agent exited $AGENT_STATUS::agent exited non-zero; checking for a registered new video folder"
+            if npx tsx scripts/discover-slug.mts "$RUNNER_TEMP/.ci-start" >/tmp/agent-slug.out 2>/tmp/agent-slug.err; then
+              echo "::warning title=Agent failed after producing a folder::OpenCode agent exited with status $AGENT_STATUS but produced registered video folder '$(cat /tmp/agent-slug.out)'; continuing to deterministic downstream gates."
+            else
+              if grep -q "no registered new video folder" /tmp/agent-slug.err; then
+                echo "::error title=Agent failed::OpenCode agent failed with exit status $AGENT_STATUS and video generation did not complete; no registered new video folder was produced."
+                cat /tmp/agent-slug.err >&2 || true
+                exit "$AGENT_STATUS"
+              fi
+              # Ambiguous or other discovery issue after agent failure: let the Discover slug
+              # step report the authoritative failure.
+              echo "::warning title=Agent failed; deferring to discovery::OpenCode agent exited with status $AGENT_STATUS; discovery also reported an issue, deferring to the Discover slug step."
+              cat /tmp/agent-slug.err >&2 || true
+            fi
           fi
           exit 0
 
