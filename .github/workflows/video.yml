@@ -212,7 +212,8 @@ jobs:
           # The agent may fail only after writing a complete, verified video (for example after an
           # unsupported interactive Web Search request). Do not throw that work away here. The
           # downstream Discover/Gates/Still/Upload/Publish checks remain the authority and will
-          # reject incomplete or broken output.
+          # reject incomplete or broken output. If the agent exits 0 but produced no registered
+          # new video folder, fail clearly here instead of surfacing a misleading discovery error.
           read -ra FILES <<< "$AGENT_FILES"
           ARGS=()
           for f in "${FILES[@]}"; do ARGS+=(--file "$f"); done
@@ -220,9 +221,13 @@ jobs:
           opencode run --auto --model "$AGENT_MODEL" "${ARGS[@]}" -- "$AGENT_PROMPT" 2>&1 | tee /tmp/opencode-agent.log
           AGENT_STATUS=${PIPESTATUS[0]}
           set -e
+          DISCOVER_OK=false
+          if npx tsx scripts/discover-slug.mts "$RUNNER_TEMP/.ci-start" >/tmp/agent-slug.out 2>/tmp/agent-slug.err; then
+            DISCOVER_OK=true
+          fi
           if [ "$AGENT_STATUS" -ne 0 ]; then
             echo "::warning title=Agent exited $AGENT_STATUS::agent exited non-zero; checking for a registered new video folder"
-            if npx tsx scripts/discover-slug.mts "$RUNNER_TEMP/.ci-start" >/tmp/agent-slug.out 2>/tmp/agent-slug.err; then
+            if [ "$DISCOVER_OK" = true ]; then
               echo "::warning title=Agent failed after producing a folder::OpenCode agent exited with status $AGENT_STATUS but produced registered video folder '$(cat /tmp/agent-slug.out)'; continuing to deterministic downstream gates."
             else
               if grep -q "no registered new video folder" /tmp/agent-slug.err; then
@@ -235,6 +240,14 @@ jobs:
               echo "::warning title=Agent failed; deferring to discovery::OpenCode agent exited with status $AGENT_STATUS; discovery also reported an issue, deferring to the Discover slug step."
               cat /tmp/agent-slug.err >&2 || true
             fi
+          else
+            if [ "$DISCOVER_OK" = false ] && grep -q "no registered new video folder" /tmp/agent-slug.err; then
+              echo "::error title=Agent produced no video::OpenCode agent exited with status 0 but video generation did not complete; no registered new video folder was produced."
+              cat /tmp/agent-slug.err >&2 || true
+              exit 1
+            fi
+            # Success + registered folder: Discover slug step will set outputs.
+            # Success + ambiguous/other: let Discover slug step report it.
           fi
           exit 0
 
